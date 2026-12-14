@@ -33,8 +33,3 @@ Everything outside `project/` is the same in every branch, except `doc/configura
 A configuration is named after its base plus what it adds, e.g. `config/roles-aclib` =
 `config/roles` + ACLib, and is compared with that base. Changes flow from `main` down the
 chain by merge. Details: [`doc/structure.md`](doc/structure.md).
-
-## Status
-
-The first task ([`tasks/order-dashboard/`](tasks/order-dashboard/)) is being worked out. The
-baseline runs once it is approved.
