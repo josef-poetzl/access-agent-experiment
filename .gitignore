@@ -1,0 +1,3 @@
+# Results of runs stay local
+runs/*
+!runs/README.md
