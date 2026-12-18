@@ -37,10 +37,11 @@ We often work on large screens, so the lists should use the space when we make t
 Later we want to open this screen from other screens, for example from a customer, with the
 filter already set.
 
-## Comment from the developer
+## Notes from the developer
 
 Clarified with inside sales:
 
+- Open orders: all orders not shipped yet.
 - Order value: value of the goods, quantity × unit price × (1 − discount) over the order lines,
   without shipping and tax.
 - Overdue: not shipped and ordered more than 7 calendar days before the reference date. The
