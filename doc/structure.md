@@ -4,12 +4,11 @@
 
 - Configuration branches: `config/<name>`, the name in lowercase letters, digits and hyphens,
   named after its base plus what it adds, e.g. `config/roles-aclib` = `config/roles` + ACLib.
-- A tag stores a state of a configuration: `config/<name>/v<n>`. Runs start only from such a tag;
-  several runs can use the same one. A change to the configuration gets a new tag.
+- A tag stores a state of a configuration: `config/<name>/v<n>`. Runs can start from it, so
+  several runs get the same state. A change to the configuration gets a new tag.
 - Work branches: `fix/…` or `wip/…`. They prepare a change or a pull request and are deleted
   after the merge. A fix changes the configuration branch, then a new tag follows.
 - Tasks: `tasks/<task>/`, the name in lowercase letters, digits and hyphens.
-- Results: `runs/<name>/v<n>/<task>/<run>/`, e.g. `runs/roles/v1/order-dashboard/sonnet-1/`.
 
 ## Configurations are branches
 
@@ -54,13 +53,13 @@
 
 ## Runs
 
-- The setup script copies `project/` from the tag (except `tools.json`) into a project folder of your choice, adds
+- The setup script copies `project/` of a configuration (tag or branch; except `tools.json`) into a
+  project folder of your choice, adds
   exactly one task from `tasks/<task>/` as `task/` and the test database, and creates a git
-  repository there with a start commit that names the tag and the task. The agent works on top of
+  repository there with a start commit that names the configuration and the task. The agent works on top of
   it, so the diff from the start commit shows what it did. It sees nothing else from this
   repository.
-- Logs and results go into `runs/<name>/v<n>/<task>/<run>/`, with tag, task, agent, model and
-  effort in the log. Git ignores the contents of `runs/`: results stay local and are not part of
-  the repository.
+- Logs and results can go into `runs/`, e.g. `runs/roles/v1/order-dashboard/sonnet-1/`. Git ignores
+  its contents: results stay local and are not part of the repository.
 - Runs on the same tag and task have the same setup. Runs on different configurations are
   comparable if their tags are based on the same state of `main`.
