@@ -2,7 +2,7 @@
   "tools": [
     { "name": "access", "kind": "mcp-server",
       "repository": "https://github.com/unmateria/MCP-Access" },
-    { "name": "msaccess-vcs", "kind": "mcp-server",
+    { "name": "msaccess-vcs-mcp", "kind": "mcp-server",
       "repository": "https://github.com/josef-poetzl/msaccess-vcs-mcp" }
   ]
 }
