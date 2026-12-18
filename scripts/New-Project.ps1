@@ -21,7 +21,8 @@
     next to this repository's root; see scripts/tools.local.example.json.
 
 .PARAMETER Config
-    Branch or tag of this repository, e.g. config/<name> or config/<name>/v<n>.
+    Branch or tag of this repository, e.g. config/<name> or config/<name>/v<n>. A branch that
+    exists only on origin (fresh clone) is found too.
 
 .PARAMETER Task
     Name of the task folder in tasks/, e.g. order-dashboard.
@@ -80,6 +81,8 @@ function Expand-RepoFolder([string]$Path, [string]$Target) {
 
 # --- 1. Checks -------------------------------------------------------------------------------
 $configCommit = (& git -C $RepoRoot rev-parse --verify --quiet "$Config^{commit}")
+# A fresh clone has only main as a local branch: the configuration branches are found on origin.
+if (-not $configCommit) { $configCommit = (& git -C $RepoRoot rev-parse --verify --quiet "refs/remotes/origin/$Config^{commit}") }
 if (-not $configCommit) { throw "Configuration not found in this repository: $Config" }
 $taskTemp = Join-Path ([System.IO.Path]::GetTempPath()) "task-$([guid]::NewGuid().ToString('N'))"
 try { Expand-RepoFolder "tasks/$Task" $taskTemp } catch { throw "Task not found in ${Config}: $Task" }
