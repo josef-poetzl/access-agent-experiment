@@ -1,3 +1,6 @@
 # Results of runs stay local
 runs/*
 !runs/README.md
+
+# Local commands of your tools (see scripts/tools.local.example.json)
+tools.local.json

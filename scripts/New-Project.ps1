@@ -1,0 +1,244 @@
+<#
+.SYNOPSIS
+    Sets up a project folder for one run: a configuration, one task, the test database.
+
+.DESCRIPTION
+    Everything comes from the given configuration (branch or tag) of this repository, not from the
+    working tree:
+    1. project/ of the configuration into the project folder, except tools.json (read by this script).
+    2. task/ from tasks/<task>/ (ticket.md, environment.md with the paths filled in).
+       prompt.md is not copied; it is shown at the end as the start prompt.
+    3. Front end into the project folder, back end into the back-end folder; the front end's tables
+       are linked to that back end (DAO, no Access window).
+    4. Libraries listed in project/tools.json (kind "library") from their repositories into the
+       project folder, without git history.
+    5. msaccess-vcs export of the front end (<front end>.src) into the project folder.
+    6. git repository with a start commit naming configuration, task and library states.
+    7. Next to the project folder: the MCP configuration for Claude Code (mcp.claude.json) and
+       setup-info.json.
+
+    Local commands of the tools (where your MCP servers are installed) come from tools.local.json
+    next to this repository's root; see scripts/tools.local.example.json.
+
+.PARAMETER Config
+    Branch or tag of this repository, e.g. config/ots or config/ots/v1.
+
+.PARAMETER Task
+    Name of the task folder in tasks/, e.g. order-dashboard.
+
+.PARAMETER ProjectFolder
+    Project folder to create. Must not exist or must be empty. Must be in a trusted location.
+
+.PARAMETER FrontEnd
+    Front end of the test database (copied, not changed).
+
+.PARAMETER BackEnd
+    Back end of the test database (copied, not changed).
+
+.PARAMETER BackEndFolder
+    Folder for the back-end copy. Default: the project folder.
+
+.PARAMETER ToolRef
+    Branch per library, e.g. @{ ots = 'v2' }. A library without an entry is asked for, with the
+    branch suggested in tools.json.
+
+.EXAMPLE
+    .\scripts\New-Project.ps1 -Config config/ots -Task order-dashboard -ProjectFolder C:\Work\Northwind `
+        -FrontEnd D:\TestDb\Northwind.accdb -BackEnd D:\TestDb\Northwind_BE.accdb -ToolRef @{ ots = 'v2' }
+#>
+param(
+    [Parameter(Mandatory)][string]$Config,
+    [Parameter(Mandatory)][string]$Task,
+    [Parameter(Mandatory)][string]$ProjectFolder,
+    [Parameter(Mandatory)][string]$FrontEnd,
+    [Parameter(Mandatory)][string]$BackEnd,
+    [string]$BackEndFolder,
+    [hashtable]$ToolRef = @{}
+)
+
+$ErrorActionPreference = 'Stop'
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+
+function Invoke-Git {
+    $out = & git @args 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed: $out" }
+    return $out
+}
+
+function Expand-RepoFolder([string]$Path, [string]$Target) {
+    # A folder of the configuration (from git, not from the working tree), bytes unchanged.
+    New-Item -ItemType Directory -Path $Target -Force | Out-Null
+    $tar = Join-Path ([System.IO.Path]::GetTempPath()) "repo-$([guid]::NewGuid().ToString('N')).tar"
+    Invoke-Git -C $RepoRoot archive --format=tar -o $tar "${configCommit}:$Path" | Out-Null
+    & tar -xf $tar -C $Target
+    if ($LASTEXITCODE -ne 0) { throw "Extracting $Path failed." }
+    Remove-Item $tar
+}
+
+# --- 1. Checks -------------------------------------------------------------------------------
+$configCommit = (& git -C $RepoRoot rev-parse --verify --quiet "$Config^{commit}")
+if (-not $configCommit) { throw "Configuration not found in this repository: $Config" }
+$taskTemp = Join-Path ([System.IO.Path]::GetTempPath()) "task-$([guid]::NewGuid().ToString('N'))"
+try { Expand-RepoFolder "tasks/$Task" $taskTemp } catch { throw "Task not found in ${Config}: $Task" }
+foreach ($f in 'ticket.md', 'environment.md', 'prompt.md') {
+    if (-not (Test-Path (Join-Path $taskTemp $f))) { throw "Task '$Task' in $Config has no $f." }
+}
+$ticket = [System.IO.File]::ReadAllText((Join-Path $taskTemp 'ticket.md'), $Utf8NoBom)
+$environment = [System.IO.File]::ReadAllText((Join-Path $taskTemp 'environment.md'), $Utf8NoBom)
+$prompt = [System.IO.File]::ReadAllText((Join-Path $taskTemp 'prompt.md'), $Utf8NoBom)
+Remove-Item $taskTemp -Recurse -Force
+$tools = ((Invoke-Git -C $RepoRoot show "${configCommit}:project/tools.json") -join "`n" | ConvertFrom-Json).tools
+
+foreach ($f in $FrontEnd, $BackEnd) { if (-not (Test-Path $f -PathType Leaf)) { throw "File not found: $f" } }
+$ProjectFolder = [System.IO.Path]::GetFullPath($ProjectFolder)
+if (-not $BackEndFolder) { $BackEndFolder = $ProjectFolder }
+$BackEndFolder = [System.IO.Path]::GetFullPath($BackEndFolder)
+if ((Test-Path $ProjectFolder) -and (Get-ChildItem $ProjectFolder -Force | Select-Object -First 1)) {
+    throw "Project folder is not empty: $ProjectFolder"
+}
+$outputFolder = Split-Path $ProjectFolder -Parent
+$feTarget = Join-Path $ProjectFolder (Split-Path $FrontEnd -Leaf)
+$beTarget = Join-Path $BackEndFolder (Split-Path $BackEnd -Leaf)
+if (Test-Path $beTarget) { throw "Back end exists already: $beTarget" }
+
+$localFile = Join-Path $RepoRoot 'tools.local.json'
+if (-not (Test-Path $localFile)) { throw "tools.local.json missing, see scripts\tools.local.example.json." }
+$local = Get-Content $localFile -Raw | ConvertFrom-Json
+$vcsCli = if ($local.'msaccess-vcs-cli') { [Environment]::ExpandEnvironmentVariables($local.'msaccess-vcs-cli') } else { 'msaccess-vcs' }
+if (-not (Get-Command $vcsCli -ErrorAction SilentlyContinue)) { throw "msaccess-vcs CLI not found: $vcsCli" }
+if (Get-Process MSACCESS -ErrorAction SilentlyContinue) { throw 'Access is running. Close it first (the export opens its own instance).' }
+
+# Libraries: branch given or asked, checked against the remote repository before anything is created.
+$libraries = @($tools | Where-Object { $_.kind -eq 'library' })
+$libRefs = @{}
+foreach ($lib in $libraries) {
+    $ref = $ToolRef[$lib.name]
+    if (-not $ref) {
+        $answer = Read-Host "Branch of $($lib.name) ($($lib.repository)) [$($lib.ref)]"
+        $ref = if ($answer) { $answer } else { $lib.ref }
+    }
+    $heads = & git ls-remote --heads $lib.repository $ref
+    if ($LASTEXITCODE -ne 0 -or -not $heads) { throw "Branch '$ref' not found in $($lib.repository)" }
+    $libRefs[$lib.name] = $ref
+}
+
+# --- 2. Project and task ---------------------------------------------------------------------
+New-Item -ItemType Directory -Path $BackEndFolder -Force | Out-Null
+Expand-RepoFolder 'project' $ProjectFolder
+# tools.json is for this setup only (read above); the agents don't need it.
+Remove-Item (Join-Path $ProjectFolder 'tools.json') -ErrorAction SilentlyContinue
+
+# task/ of project/ holds placeholders; the task's own files replace them.
+$taskFolder = Join-Path $ProjectFolder 'task'
+Get-ChildItem $taskFolder -File | Remove-Item
+$environment = $environment.Replace('{{FRONTEND_FILE}}', $feTarget).Replace('{{BACKEND_FILE}}', $beTarget)
+$left = [regex]::Matches($environment, '\{\{\w+\}\}') | ForEach-Object Value
+if ($left) { throw "Placeholder without value in environment.md: $($left -join ', ')" }
+[System.IO.File]::WriteAllText((Join-Path $taskFolder 'ticket.md'), $ticket, $Utf8NoBom)
+[System.IO.File]::WriteAllText((Join-Path $taskFolder 'environment.md'), $environment, $Utf8NoBom)
+
+# --- 3. Test database ------------------------------------------------------------------------
+Copy-Item $FrontEnd $feTarget
+Copy-Item $BackEnd $beTarget
+Set-ItemProperty -Path $feTarget, $beTarget -Name IsReadOnly -Value $false
+$engine = New-Object -ComObject DAO.DBEngine.120
+$db = $engine.OpenDatabase($feTarget)
+$linked = 0
+try {
+    foreach ($t in @($db.TableDefs)) {
+        if ($t.Connect -like ';DATABASE=*') { $t.Connect = ";DATABASE=$beTarget"; $t.RefreshLink(); $linked++ }
+    }
+}
+finally { $db.Close(); [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($engine) }
+
+# --- 4. Libraries ----------------------------------------------------------------------------
+$libStates = [ordered]@{}
+foreach ($lib in $libraries) {
+    $ref = $libRefs[$lib.name]
+    $clone = Join-Path ([System.IO.Path]::GetTempPath()) "lib-$($lib.name)-$([guid]::NewGuid().ToString('N'))"
+    Invoke-Git clone --quiet --depth 1 --branch $ref $lib.repository $clone | Out-Null
+    $commit = (Invoke-Git -C $clone rev-parse HEAD) | Select-Object -First 1
+    $target = Join-Path $ProjectFolder $lib.target
+    New-Item -ItemType Directory -Path $target -Force | Out-Null
+    $libTar = "$clone.tar"
+    Invoke-Git -C $clone archive --format=tar -o $libTar HEAD | Out-Null
+    & tar -xf $libTar -C $target
+    if ($LASTEXITCODE -ne 0) { throw "Extracting $($lib.name) failed." }
+    Remove-Item $libTar
+    Remove-Item $clone -Recurse -Force
+    $libStates[$lib.name] = [ordered]@{ Repository = $lib.repository; Branch = $ref; Commit = $commit }
+}
+
+# --- 5. Source export of the front end -------------------------------------------------------
+# Exported from a copy with the same name in a subfolder of the project folder (trusted location),
+# removed again before the start commit: the front end in the project stays as it was copied (Access
+# changes a file when it opens it). msaccess-vcs leaves its Access open.
+$exportDir = Join-Path $ProjectFolder '.setup-export'
+New-Item -ItemType Directory -Path $exportDir | Out-Null
+$exportCopy = Join-Path $exportDir (Split-Path $feTarget -Leaf)
+Copy-Item $feTarget $exportCopy
+$log = & $vcsCli export --full $exportCopy $exportDir 2>&1 | Out-String
+$exportOk = ($LASTEXITCODE -eq 0) -and ($log -match 'Export complete')
+foreach ($p in @(Get-Process MSACCESS -ErrorAction SilentlyContinue)) {
+    [void]$p.CloseMainWindow()
+    for ($i = 0; $i -lt 60 -and -not $p.HasExited; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh() }
+    if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+}
+$srcName = (Split-Path $feTarget -Leaf) + '.src'
+if (-not $exportOk -or -not (Test-Path (Join-Path $exportDir $srcName))) { throw "Export failed:`n$log" }
+Move-Item (Join-Path $exportDir $srcName) (Join-Path $ProjectFolder $srcName)
+Remove-Item $exportDir -Recurse -Force
+
+# --- 6. Start commit -------------------------------------------------------------------------
+$configName = if ((& git -C $RepoRoot rev-parse --verify --quiet "refs/tags/$Config")) { "tag $Config" } else { $Config }
+$message = @("Start: $configName ($($configCommit.Substring(0, 7))), task $Task")
+if ($libStates.Count) { $message += ''; foreach ($k in $libStates.Keys) { $message += "${k}: $($libStates[$k].Branch) ($($libStates[$k].Commit.Substring(0, 7)))" } }
+$env:GIT_AUTHOR_NAME = 'Setup'; $env:GIT_AUTHOR_EMAIL = 'setup@example.invalid'
+$env:GIT_COMMITTER_NAME = 'Setup'; $env:GIT_COMMITTER_EMAIL = 'setup@example.invalid'
+try {
+    Invoke-Git -C $ProjectFolder -c init.defaultBranch=main init --quiet | Out-Null
+    Invoke-Git -C $ProjectFolder config core.autocrlf false | Out-Null
+    Invoke-Git -C $ProjectFolder add --all | Out-Null
+    Invoke-Git -C $ProjectFolder -c commit.gpgsign=false commit --quiet -m ($message -join "`n") | Out-Null
+}
+finally {
+    foreach ($v in 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL') { Remove-Item "env:$v" -ErrorAction SilentlyContinue }
+}
+$startCommit = (Invoke-Git -C $ProjectFolder rev-parse HEAD) | Select-Object -First 1
+
+# --- 7. MCP configuration and setup info -----------------------------------------------------
+# tools.json: what a configuration uses; tools.local.json: how your installation starts it.
+$servers = [ordered]@{}
+foreach ($tool in $tools) {
+    $defs = if ($tool.kind -eq 'mcp-server') { @([pscustomobject]@{ name = $tool.name }) } else { @($tool.mcpServers) }
+    foreach ($def in $defs | Where-Object { $_ }) {
+        $override = $local.servers.($def.name)
+        $command = if ($override.command) { $override.command } else { $def.command }
+        if (-not $command) { throw "No command for MCP server '$($def.name)' in tools.local.json." }
+        $argList = if ($override.args) { @($override.args) } else { @($def.args) }
+        # Relative paths in tools.json are relative to the project folder.
+        $argList = @($argList | Where-Object { $_ } | ForEach-Object {
+            $a = [Environment]::ExpandEnvironmentVariables($_)
+            if ($a -match '^[\w.-]+[\\/]' -and -not [System.IO.Path]::IsPathRooted($a)) { Join-Path $ProjectFolder $a } else { $a } })
+        $servers[$def.name] = [ordered]@{ type = 'stdio'; command = [Environment]::ExpandEnvironmentVariables($command); args = $argList }
+    }
+}
+$mcpFile = Join-Path $outputFolder 'mcp.claude.json'
+[System.IO.File]::WriteAllText($mcpFile, ([ordered]@{ mcpServers = $servers } | ConvertTo-Json -Depth 5), $Utf8NoBom)
+
+$info = [ordered]@{
+    Config = $Config; ConfigCommit = $configCommit; Task = $Task
+    ProjectFolder = $ProjectFolder; FrontEnd = $feTarget; BackEnd = $beTarget; LinkedTables = $linked
+    Libraries = $libStates; StartCommit = $startCommit; McpConfig = $mcpFile
+    Created = (Get-Date).ToString('s')
+}
+[System.IO.File]::WriteAllText((Join-Path $outputFolder 'setup-info.json'), ($info | ConvertTo-Json -Depth 5), $Utf8NoBom)
+
+Write-Host "Project ready: $ProjectFolder (start commit $($startCommit.Substring(0, 7)), $linked tables linked)"
+Write-Host ''
+Write-Host 'Start the agent in the project folder, e.g. Claude Code:'
+Write-Host "  claude --strict-mcp-config --mcp-config `"$mcpFile`""
+Write-Host ''
+Write-Host 'Start prompt:'
+Write-Host $prompt
