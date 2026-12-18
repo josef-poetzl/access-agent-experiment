@@ -2,8 +2,6 @@
 
 Task and rules file of two earlier runs in a private experiment, one with Sonnet 5.5 and one with Fable 5.2 (both at medium effort). Both runs got exactly the same files. Both also had a short note pointing to my private knowledge base; it is left out here, and the runs in this repository don't have it either.
 
-The starting points for the runs in this repository are [`tasks/order-dashboard/spec.md`](../../tasks/order-dashboard/spec.md) (same task, without the fixed path) and [`project/AGENTS.md`](../../project/AGENTS.md) (same rules, without fixed paths, ACLib and AccUnit).
-
 Not included: the skills of the MCP servers (aclib-import, accunit; both open source on GitHub) and the agent docs of the msaccess-vcs export.
 
 ## Task (prompt)

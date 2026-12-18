@@ -54,7 +54,7 @@
 ## Runs
 
 - The setup script copies `project/` from the tag 1:1 into a project folder of your choice, adds
-  exactly one task from `tasks/<task>/` as `spec/` and the test database, and creates a git
+  exactly one task from `tasks/<task>/` as `task/` and the test database, and creates a git
   repository there with a start commit that names the tag and the task. The agent works on top of
   it, so the diff from the start commit shows what it did. It sees nothing else from this
   repository.

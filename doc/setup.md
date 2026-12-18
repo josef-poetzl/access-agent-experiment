@@ -1,11 +1,13 @@
 # Setup
 
 - Database: Northwind 2 (Access template). TODO: how to get it. A script will build the test
-  database from the template, in exactly the state `project/AGENTS.md` describes: front end and
-  back end with all 20 tables linked, the layout form `_Design`, the module `modTableDataMacros`.
+  database from the template, in exactly the state the task's `environment.md` describes: front
+  end and back end with all 20 tables linked, the layout form `_Design`, the module
+  `modTableDataMacros`.
 - Folders: you choose them. The project folder must be a trusted location; the back end can be in
   the project folder or elsewhere (note your choice when you compare runs). The setup script
-  fills in the placeholders in `project/` (its only change there) and links the tables.
+  fills the task into `task/` (its only change in `project/`), fills in the paths in the task's
+  `environment.md` and links the tables.
 - Tools in every configuration: the MCP servers for msaccess-vcs and for Access. Further tools
   (ACLib, AccUnit) only in the configurations that test them, listed in `project/tools.json`.
   TODO: links and versions.

@@ -13,11 +13,15 @@ repository replaces.
 
 | Folder | For | Content |
 |---|---|---|
-| [`project/`](project/) | the agents | The configuration: rules file, tools, later role files. Copied 1:1 into the run's project folder. |
-| [`tasks/`](tasks/) | the agents | One folder per task. A run gets exactly one, copied into `spec/` of the project folder; the agents see nothing else. |
+| [`project/`](project/) | the agents | The configuration: rules file, guidelines, tools, later role files. Copied 1:1 into the run's project folder. |
+| [`tasks/`](tasks/) | the agents | One folder per task. A task starts only with `ticket.md`, written as if it came from a ticket system (type, who reported it, their own words), plus `environment.md` about the application. Whether a spec is written from it is up to the configuration. A run gets exactly one task, copied into `task/` of the project folder; the agents see nothing else. |
 | [`doc/`](doc/) | whoever runs the experiment | Structure, setup, description of this branch's configuration, earlier runs |
-| `scripts/` | whoever runs the experiment | Coming: build the test database from the Northwind 2 template, set up a run |
+| `scripts/` | whoever runs the experiment | Build the guidelines index; coming: build the test database from the Northwind 2 template, set up a run |
 | `runs/` | whoever runs the experiment | Logs and results of your own runs; ignored by git, they stay local |
+
+The guidelines in `project/guidelines/` are small files on purpose, even where they hold only a line:
+a configuration can add, change or replace a guideline without touching `project/AGENTS.md`.
+`scripts/New-GuidelinesIndex.ps1` then rebuilds the index.
 
 Everything outside `project/` is the same in every branch, except `doc/configuration.md`.
 
