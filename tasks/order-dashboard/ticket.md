@@ -4,7 +4,8 @@
 - Reported by: head of inside sales
 
 We process our orders from several lists and queries today and keep losing track. We would like
-one screen in our Access application that shows us what needs attention.
+one screen in our Access application that shows us what needs attention: the open orders, the
+ones that are overdue for shipping, and the ones that are ready to ship.
 
 Rough idea (sketched on paper, the details are up to you):
 
@@ -24,39 +25,42 @@ Rough idea (sketched on paper, the details are up to you):
 +----------------------------------------------------------------------+
 ```
 
-What we need to see:
-- Open orders: everything that hasn't been shipped yet.
-- Overdue shipments: open orders that are more than a week old. Usually we look at today, but
-  sometimes we want to check another day, for example to plan ahead.
-- Ready to ship: orders that are invoiced but not shipped yet.
-
 For each order we need at least the order number, order date, customer, employee, status and the
-order value. By order value we mean the value of the goods, without shipping and tax.
+order value. Overdue means more than a week old; usually we look at today, but sometimes we want
+to check another day, for example to plan ahead.
+
+We want to search by order date, employee, customer, order value and products. Some colleagues
+know the product codes, others the names.
+
 We often work on large screens, so the lists should use the space when we make the window bigger.
-
-How we want to search:
-- By order date and order value, each from/to, and often only one side of it.
-- By employee and by customer, picked from a list. For customers we also want to type several
-  names or the beginning of names, like we do in Access with Maier* or Max*.
-- By products: some colleagues know the product codes (NWTSAU*), others the names (*Sauce,
-  Choc*). An order should show up if any of its products matches.
-- Usually all filters at once, and an empty field shouldn't restrict anything.
-- Most of us want the lists to update by themselves when we have finished a field, but not while
-  we are still typing. Some prefer to press a button, so it should be possible to switch that off.
-- A button to clear everything and start again.
-
-The screen should open quickly. We don't need to see all orders right away when it opens, just a
-hint what to do.
-
-The screen will become part of our application. Our own developer adds it to the application and
-decides how it is opened; please deliver it so that they can do that.
 
 Later we want to open this screen from other screens, for example from a customer, with the
 filter already set.
 
 ## Comment from the developer
 
-New forms follow the layout of the form `_Design`.
+Clarified with inside sales:
+
+- Order value: value of the goods, quantity × unit price × (1 − discount) over the order lines,
+  without shipping and tax.
+- Overdue: not shipped and ordered more than 7 calendar days before the reference date. The
+  reference date is today unless the user enters another one.
+- Ready to ship: invoiced, not shipped yet.
+- All filters apply together to all three lists; an empty field doesn't restrict. From/to
+  fields include both limits, and either side may be left empty.
+- Customer: picked from the list, or typed as one or more names separated by ";" (Maier*;Max*).
+  Product codes and product names the same way (NWTSAU*;NWTSOU*, *Sauce;Choc*). Users work with
+  the wildcards they know from Access. An order matches if at least one of its lines has a
+  matching product; with codes and names both filled in, the code and the name of that same
+  product must match.
+- With "Filter automatically" checked, the lists follow each completed entry, not every
+  keystroke; otherwise only "Apply filter" filters. "Apply filter" with no values shows all
+  orders.
+- The screen should open quickly: the lists are empty at first, with a hint what to do. "Reset
+  filter" returns to this state, with today as reference date.
+
+I add the form to the application myself and decide how it is opened; it only has to be ready
+for that. New forms follow the layout of the form `_Design`.
 
 Other forms will open the dashboard and pass their filter values through a public method of the
 dashboard form. Please provide it with exactly this declaration; other parts of the application
