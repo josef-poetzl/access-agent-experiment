@@ -21,7 +21,7 @@
     next to this repository's root; see scripts/tools.local.example.json.
 
 .PARAMETER Config
-    Branch or tag of this repository, e.g. config/ots or config/ots/v1.
+    Branch or tag of this repository, e.g. config/<name> or config/<name>/v<n>.
 
 .PARAMETER Task
     Name of the task folder in tasks/, e.g. order-dashboard.
@@ -30,21 +30,21 @@
     Project folder to create. Must not exist or must be empty. Must be in a trusted location.
 
 .PARAMETER FrontEnd
-    Front end of the test database (copied, not changed).
+    Path of the test database's front end (copied into the project folder, not changed).
 
 .PARAMETER BackEnd
-    Back end of the test database (copied, not changed).
+    Path of the test database's back end (copied into the back-end folder, not changed).
 
 .PARAMETER BackEndFolder
     Folder for the back-end copy. Default: the project folder.
 
 .PARAMETER ToolRef
-    Branch per library, e.g. @{ ots = 'v2' }. For a library without an entry the script lists the
+    Branch per library: @{ <library> = '<branch>' }. For a library without an entry the script lists the
     branches of its repository and asks, suggesting the repository's default branch.
 
 .EXAMPLE
-    .\scripts\New-Project.ps1 -Config config/ots -Task order-dashboard -ProjectFolder C:\Work\Northwind `
-        -FrontEnd D:\TestDb\Northwind.accdb -BackEnd D:\TestDb\Northwind_BE.accdb -ToolRef @{ ots = 'v2' }
+    .\scripts\New-Project.ps1 -Config <configuration> -Task <task> -ProjectFolder <project folder> `
+        -FrontEnd <path of the test front end> -BackEnd <path of the test back end>
 #>
 param(
     [Parameter(Mandatory)][string]$Config,
@@ -107,7 +107,6 @@ if (-not (Test-Path $localFile)) { throw "tools.local.json missing, see scripts\
 $local = Get-Content $localFile -Raw | ConvertFrom-Json
 $vcsCli = if ($local.'msaccess-vcs-cli') { [Environment]::ExpandEnvironmentVariables($local.'msaccess-vcs-cli') } else { 'msaccess-vcs' }
 if (-not (Get-Command $vcsCli -ErrorAction SilentlyContinue)) { throw "msaccess-vcs CLI not found: $vcsCli" }
-if (Get-Process MSACCESS -ErrorAction SilentlyContinue) { throw 'Access is running. Close it first (the export opens its own instance).' }
 
 # Libraries: branch given or asked, checked against the remote repository before anything is created.
 $libraries = @($tools | Where-Object { $_.kind -eq 'library' })
@@ -176,24 +175,17 @@ foreach ($lib in $libraries) {
 }
 
 # --- 5. Source export of the front end -------------------------------------------------------
-# Exported from a copy with the same name in a subfolder of the project folder (trusted location),
-# removed again before the start commit: the front end in the project stays as it was copied (Access
-# changes a file when it opens it). msaccess-vcs leaves its Access open.
-$exportDir = Join-Path $ProjectFolder '.setup-export'
-New-Item -ItemType Directory -Path $exportDir | Out-Null
-$exportCopy = Join-Path $exportDir (Split-Path $feTarget -Leaf)
-Copy-Item $feTarget $exportCopy
-$log = & $vcsCli export --full $exportCopy $exportDir 2>&1 | Out-String
+# msaccess-vcs writes <front end>.src next to the front end and leaves the Access instance it
+# started open: close only that one (Access instances that ran before are left alone).
+$accessBefore = @(Get-Process MSACCESS -ErrorAction SilentlyContinue | ForEach-Object Id)
+$log = & $vcsCli export --full $feTarget $ProjectFolder 2>&1 | Out-String
 $exportOk = ($LASTEXITCODE -eq 0) -and ($log -match 'Export complete')
-foreach ($p in @(Get-Process MSACCESS -ErrorAction SilentlyContinue)) {
+foreach ($p in @(Get-Process MSACCESS -ErrorAction SilentlyContinue | Where-Object { $accessBefore -notcontains $_.Id })) {
     [void]$p.CloseMainWindow()
     for ($i = 0; $i -lt 60 -and -not $p.HasExited; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh() }
     if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
 }
-$srcName = (Split-Path $feTarget -Leaf) + '.src'
-if (-not $exportOk -or -not (Test-Path (Join-Path $exportDir $srcName))) { throw "Export failed:`n$log" }
-Move-Item (Join-Path $exportDir $srcName) (Join-Path $ProjectFolder $srcName)
-Remove-Item $exportDir -Recurse -Force
+if (-not $exportOk -or -not (Test-Path "$feTarget.src")) { throw "Export failed:`n$log" }
 
 # --- 6. Start commit -------------------------------------------------------------------------
 $configName = if ((& git -C $RepoRoot rev-parse --verify --quiet "refs/tags/$Config")) { "tag $Config" } else { $Config }

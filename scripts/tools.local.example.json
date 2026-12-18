@@ -1,5 +1,5 @@
 {
-  "_comment": "Copy to tools.local.json in the repository root (ignored by git) and replace the <...> parts with your own paths. servers: how your installation starts each MCP server named in project/tools.json; a command given in tools.json (e.g. python) is replaced, relative paths in args are relative to the project folder. %NAME% is expanded.",
+  "_comment": "Copy to tools.local.json in the repository root (ignored by git) and replace the <...> parts with your own paths. servers: how your installation starts each MCP server named in project/tools.json; a command given in tools.json (e.g. python) is replaced, relative paths in args are relative to the project folder. %NAME% is expanded. Add further servers as your configuration's tools.json lists them.",
   "msaccess-vcs-cli": "<msaccess-vcs install folder>\\msaccess-vcs.exe",
   "servers": {
     "access": {
@@ -8,9 +8,6 @@
     },
     "msaccess-vcs-mcp": {
       "command": "<msaccess-vcs install folder>\\msaccess-vcs-mcp.exe"
-    },
-    "open-template-scaffolds": {
-      "command": "<Python with mcp and pyyaml>\\python.exe"
     }
   }
 }
