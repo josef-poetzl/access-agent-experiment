@@ -39,8 +39,8 @@
     Folder for the back-end copy. Default: the project folder.
 
 .PARAMETER ToolRef
-    Branch per library, e.g. @{ ots = 'v2' }. A library without an entry is asked for, with the
-    branch suggested in tools.json.
+    Branch per library, e.g. @{ ots = 'v2' }. For a library without an entry the script lists the
+    branches of its repository and asks, suggesting the repository's default branch.
 
 .EXAMPLE
     .\scripts\New-Project.ps1 -Config config/ots -Task order-dashboard -ProjectFolder C:\Work\Northwind `
@@ -115,8 +115,13 @@ $libRefs = @{}
 foreach ($lib in $libraries) {
     $ref = $ToolRef[$lib.name]
     if (-not $ref) {
-        $answer = Read-Host "Branch of $($lib.name) ($($lib.repository)) [$($lib.ref)]"
-        $ref = if ($answer) { $answer } else { $lib.ref }
+        # The repository decides what is current: list its branches, suggest its default branch.
+        $branches = @(& git ls-remote --heads $lib.repository | ForEach-Object { ($_ -split '\s+')[1] -replace '^refs/heads/', '' })
+        $default = (& git ls-remote --symref $lib.repository HEAD | Where-Object { $_ -like 'ref:*' } |
+            ForEach-Object { ($_ -split '\s+')[1] -replace '^refs/heads/', '' }) | Select-Object -First 1
+        Write-Host "Branches of $($lib.name) ($($lib.repository)): $($branches -join ', ')"
+        $answer = Read-Host "Branch of $($lib.name) [$default]"
+        $ref = if ($answer) { $answer } else { $default }
     }
     $heads = & git ls-remote --heads $lib.repository $ref
     if ($LASTEXITCODE -ne 0 -or -not $heads) { throw "Branch '$ref' not found in $($lib.repository)" }

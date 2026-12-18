@@ -33,8 +33,9 @@ line is.
   filled in, the front end with its tables linked to the back end, the libraries of
   `tools.json`, the source export, and a git repository with a start commit.
 - The back end can be in the project folder or elsewhere; note your choice when you compare runs.
-- `-ToolRef` sets the branch of each library; without it, the script asks and suggests the one in
-  `tools.json`. Compare runs only with the same state.
+- `-ToolRef` sets the branch of each library; without it, the script lists the branches of the
+  library's repository and suggests its default branch. The start commit records the commit it
+  got; compare runs only with the same state.
 - Next to the project folder: `mcp.claude.json` (MCP configuration for Claude Code) and
   `setup-info.json` (configuration, task, library commits, start commit).
 
