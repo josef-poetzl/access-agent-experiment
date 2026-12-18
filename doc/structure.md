@@ -23,7 +23,8 @@
   tools, flow, expectation). In `main` that file holds only its title.
 - The tools of a configuration are listed agent-neutrally in `project/tools.json`. No
   agent-specific files in `project/`; the setup script generates the tool configuration for the
-  chosen agent from that list.
+  chosen agent from that list. `tools.json` is for the setup only and is not copied into the
+  project folder.
 - Additions go into their own block or section at the end (`project/AGENTS.md`,
   `doc/configuration.md`), so combinations merge without conflicts.
 - Comparing a configuration with its base shows exactly what makes the difference.
@@ -53,7 +54,7 @@
 
 ## Runs
 
-- The setup script copies `project/` from the tag 1:1 into a project folder of your choice, adds
+- The setup script copies `project/` from the tag (except `tools.json`) into a project folder of your choice, adds
   exactly one task from `tasks/<task>/` as `task/` and the test database, and creates a git
   repository there with a start commit that names the tag and the task. The agent works on top of
   it, so the diff from the start commit shows what it did. It sees nothing else from this

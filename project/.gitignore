@@ -1,0 +1,6 @@
+# Databases stay out of git; their source export (*.accdb.src) is versioned.
+*.accdb
+*.laccdb
+*.ldb
+*.accdb.src/logs/
+*.accdb.src/vcs-index.idx
