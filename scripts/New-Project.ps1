@@ -57,6 +57,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Same behaviour whatever strict mode the caller has set (applies to this script only).
+Set-StrictMode -Off
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 
