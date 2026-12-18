@@ -3,6 +3,12 @@
     { "name": "access", "kind": "mcp-server",
       "repository": "https://github.com/unmateria/MCP-Access" },
     { "name": "msaccess-vcs", "kind": "mcp-server",
-      "repository": "https://github.com/josef-poetzl/msaccess-vcs-mcp" }
+      "repository": "https://github.com/josef-poetzl/msaccess-vcs-mcp" },
+    { "name": "ots", "kind": "library",
+      "repository": "https://github.com/Grover-Park-Consulting/open-template-scaffolds",
+      "ref": "v2", "target": "ots/",
+      "mcpServers": [ { "name": "open-template-scaffolds", "command": "python",
+                        "args": ["ots/mcp-server/server.py"],
+                        "requirements": "ots/mcp-server/requirements.txt" } ] }
   ]
 }
