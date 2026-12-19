@@ -70,12 +70,12 @@ will rely on it:
 
 ```vba
 Public Sub SetFilterValues(Optional ByVal ApplyFilter As Boolean = True, _
+    Optional ByVal ReferenceDate As Variant = Null, _
     Optional ByVal DateFrom As Variant = Null, Optional ByVal DateTo As Variant = Null, _
     Optional ByVal EmployeeID As Variant = Null, Optional ByVal Customers As Variant = Null, _
     Optional ByVal ProductCodes As Variant = Null, _
     Optional ByVal ProductNames As Variant = Null, _
-    Optional ByVal TotalFrom As Variant = Null, Optional ByVal TotalTo As Variant = Null, _
-    Optional ByVal ReferenceDate As Variant = Null)
+    Optional ByVal TotalFrom As Variant = Null, Optional ByVal TotalTo As Variant = Null)
 ```
 
 The values appear in the filter fields (Customers, ProductCodes and ProductNames as typed text).
