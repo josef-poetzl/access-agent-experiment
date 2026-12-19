@@ -61,9 +61,8 @@ Clarified with inside sales:
   filter" returns to this state, with today as reference date.
 
 I add the form to the application myself and decide how it is opened; it only has to be ready
-for that. The application is delivered as an .accdr and runs in Access Runtime at the
-customer's site; there an unhandled VBA error ends the application. New forms follow the
-layout of the form `_Design`.
+for that. The application is delivered to the users as an .accdr. New forms follow the layout
+of the form `_Design`.
 
 Other forms will open the dashboard and pass their filter values through a public method of the
 dashboard form. Please provide it with exactly this declaration; other parts of the application
@@ -81,4 +80,5 @@ Public Sub SetFilterValues(Optional ByVal ApplyFilter As Boolean = True, _
 
 The values appear in the filter fields (Customers, ProductCodes and ProductNames as typed text).
 ApplyFilter = True shows the filtered lists; False leaves the lists unchanged until the user
-applies the filter. Null means no value; a Null ReferenceDate means today.
+applies the filter. Null means no value; a Null ReferenceDate means today. Errors in this
+method are passed on to the caller.
