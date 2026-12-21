@@ -10,8 +10,15 @@
   [msaccess-vcs-mcp](https://github.com/josef-poetzl/msaccess-vcs-mcp). Further tools only in the
   configurations that test them, listed in `project/tools.json`; libraries such as OTS are fetched
   by the setup script.
-- Test database: in the state the task's `environment.md` describes. The current tasks use
-  Northwind 2 (Access template). TODO: how to get it; a script will build it from the template.
+- Test database: Northwind 2 (Access template), split into front end and back end, in the state
+  the task needs:
+  - `order-dashboard`: a development front end with the linked tables, the layout form `_Design`
+    and the module `modTableDataMacros`; back end with the 20 data tables.
+  - `order-dashboard-app`: the full application. Front end with all forms, reports, queries and
+    modules and the local tables `USysRibbons`, `Strings`, `NorthwindFeatures` and
+    `Catalog_TableOfContents`; back end with the other 25 tables.
+
+  TODO: how to get it; a script will build it from the template.
 - A trusted location (with subfolders) for the project folder.
 
 ## Local tool commands
