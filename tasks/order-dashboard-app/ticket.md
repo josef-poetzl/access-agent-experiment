@@ -32,9 +32,9 @@ to check another day, for example to plan ahead.
 We want to search by order date, employee, customer, order value and products. Some colleagues
 know the product codes, others the names.
 
-We want to open the order and the customer from the lists. Each list can also show the orders
-grouped by product, with a total. We want to filter by a customer, employee or product directly
-from the lists.
+We want to open the order and the customer from the lists. Sometimes we need the view by product
+instead: for each product, how many orders, how many units, and the value, with a total. We want
+to filter by a customer, employee or product directly from the lists.
 
 We often work on large screens, so the lists should use the space when we make the window bigger.
 
