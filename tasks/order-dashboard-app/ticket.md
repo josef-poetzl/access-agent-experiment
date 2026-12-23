@@ -64,7 +64,7 @@ Clarified with inside sales:
   orders.
 - The screen should open quickly: the lists are empty at first, with a hint what to do. "Reset
   filter" returns to this state, with today as reference date.
-- Right click in a list: use the customer, employee or product as filter value.
+- Right click on a customer, employee or product in a list: use this value as filter.
 
 Please build the dashboard into the application. Users open it from the ribbon. On rollout, the
 .accdb is compiled into an .accde and goes to the users renamed to .accdr. The dashboard should
