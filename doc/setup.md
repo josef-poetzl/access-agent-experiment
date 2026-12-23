@@ -44,6 +44,8 @@ line is.
   got.
 - Next to the project folder: `mcp.claude.json` (MCP configuration for Claude Code) and
   `setup-info.json` (configuration, task, library commits, start commit).
+- In the options of the export (`vcs-options.json`) the script allows `vcs_run_vba`, which msaccess-vcs turns off by
+  default: the agent can then run VBA code directly, for example to read a property in Access.
 - The export opens the front end in an Access instance of its own and closes it afterwards. Don't
   start Access while it runs: the script would take that instance for the export's.
 
