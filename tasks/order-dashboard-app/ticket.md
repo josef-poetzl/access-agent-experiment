@@ -4,8 +4,9 @@
 - Reported by: head of inside sales
 
 We process our orders from several lists and queries today and keep losing track. We would like
-one screen in our Access application that shows us what needs attention: the open orders, the
-ones that are overdue for shipping, and the ones that are ready to ship.
+one screen in our Access application that shows us what needs attention: the orders that are
+overdue for shipping, the ones that are ready to ship, and all open orders. We want to see at a
+glance where our orders stand.
 
 Rough idea (sketched on paper, the details are up to you):
 
@@ -14,26 +15,27 @@ Rough idea (sketched on paper, the details are up to you):
 | Order Processing                                                     |
 +----------------------------------------------------------------------+
 | Order date from [______] to [______]   Employee [________v]          |
-| Customer [________________v]   Order total from [_____] to [_____]   |
+| Customer [________________v]   Order value from [_____] to [_____]   |
 | Product codes [______________]   Product names [______________]      |
 | Reference date [______]                                              |
 | [x] Filter automatically             [Apply filter]  [Reset filter]  |
 +----------------------------------------------------------------------+
-| Open orders                                                          |
-| Overdue shipments                                                    |
-| Ready to ship                                                        |
+| Overdue shipments (list)                                             |
+| Ready to ship (list)                                                 |
+| Open orders (list)                                                   |
 +----------------------------------------------------------------------+
 ```
 
 For each order we need at least the order number, order date, customer, employee, status and the
-order value. Overdue means more than a week old; usually we look at today, but sometimes we want
-to check another day, for example to plan ahead.
+order value. Each list should show the total value. Overdue means more than a week old; usually
+we look at today, but sometimes we want to check another day, for example to plan ahead.
 
 We want to search by order date, employee, customer, order value and products. Some colleagues
 know the product codes, others the names.
 
-We want to open the order and the customer from the lists. Each list can also show the orders
-grouped by product, with a total. We want to filter by a customer, employee or product directly
+We want to open the order and the customer from the lists. Sometimes we need the view by product
+instead: for each product, how many orders, how many units, and the value, with a total. From
+there we want to open the product. We want to filter by a customer, employee or product directly
 from the lists.
 
 We often work on large screens, so the lists should use the space when we make the window bigger.
@@ -55,6 +57,7 @@ Clarified with inside sales:
   the wildcards they know from Access. An order matches if at least one of its lines has a
   matching product; with codes and names both filled in, the code and the name of that same
   product must match.
+- View by product: with a product filter, only the matching products are listed.
 - With "Filter automatically" checked, the lists follow each completed entry, not every
   keystroke; otherwise only "Apply filter" filters. "Apply filter" with no values shows all
   orders.
