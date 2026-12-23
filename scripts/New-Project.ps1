@@ -12,7 +12,8 @@
        are linked to that back end (DAO, no Access window).
     4. Libraries listed in project/tools.json (kind "library") from their repositories into the
        project folder, without git history.
-    5. msaccess-vcs export of the front end (<front end>.src) into the project folder.
+    5. msaccess-vcs export of the front end (<front end>.src) into the project folder; its options
+       (vcs-options.json) allow the agent to run VBA code (vcs_run_vba), off by default.
     6. git repository with a start commit naming configuration, task and library states.
     7. Next to the project folder: the MCP configuration for Claude Code (mcp.claude.json) and
        setup-info.json.
@@ -191,6 +192,12 @@ foreach ($p in @(Get-Process MSACCESS -ErrorAction SilentlyContinue | Where-Obje
     if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
 }
 if (-not $exportOk -or -not (Test-Path "$feTarget.src")) { throw "Export failed:`n$log" }
+# Allow vcs_run_vba in this project (off by default in msaccess-vcs).
+$vcsOptions = "$feTarget.src\vcs-options.json"
+$optionsText = [System.IO.File]::ReadAllText($vcsOptions)
+$optionsNew = $optionsText -replace '("McpAllowRunVBA"\s*:\s*)false', '${1}true'
+if ($optionsNew -notmatch '"McpAllowRunVBA"\s*:\s*true') { throw "McpAllowRunVBA not found in $vcsOptions" }
+[System.IO.File]::WriteAllText($vcsOptions, $optionsNew, (New-Object System.Text.UTF8Encoding($true)))
 
 # --- 6. Start commit -------------------------------------------------------------------------
 $configName = if ((& git -C $RepoRoot rev-parse --verify --quiet "refs/tags/$Config")) { "tag $Config" } else { $Config }
