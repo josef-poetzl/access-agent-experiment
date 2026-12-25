@@ -19,16 +19,19 @@ Rough idea (sketched on paper, the details are up to you):
 | Product codes [______________]   Product names [______________]      |
 | Reference date [______]                                              |
 | [x] Filter automatically             [Apply filter]  [Reset filter]  |
-+----------------------------------------------------------------------+
-| Overdue shipments (list)                                             |
-| Ready to ship (list)                                                 |
-| Open orders (list)                                                   |
-+----------------------------------------------------------------------+
++----------------------------------+-----------------------------------+
+| Overdue shipments (list)         | Open orders (list)                |
+|                                  |                                   |
++----------------------------------+                                   |
+| Ready to ship (list)             |                                   |
+|                                  |                                   |
++----------------------------------+-----------------------------------+
 ```
 
-For each order we need at least the order number, order date, customer, employee, status and the
-order value. Each list should show the total value. Overdue means more than a week old; usually
-we look at today, but sometimes we want to check another day, for example to plan ahead.
+For each order we need at least the order number, order date, customer, employee (initials are
+enough, for example NF), status and the order value. Each list should show the total value.
+Overdue means more than a week old; usually we look at today, but sometimes we want to check
+another day, for example to plan ahead.
 
 We want to search by order date, employee, customer, order value and products. Some colleagues
 know the product codes, others the names.
